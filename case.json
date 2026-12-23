@@ -1,0 +1,30 @@
+{
+  "budgets": [80000, 120000, 200000, 300000],
+  "realization": [100, 75, 50],
+  "hourly_value": 60,
+  "pilots": [
+    {
+      "id": "evidence", "name": "Control evidence review", "owner": "Control operations",
+      "setup": 120000, "annual": 36000, "hours": 3600, "risk": "Moderate",
+      "scope": "Draft evidence summaries for analysts. Control owners retain sign-off.",
+      "blocked": "",
+      "observed": {"spend": 116000, "reviewed": 200, "correct": 194, "adoption": 78, "incidents": 0, "independent": true},
+      "next": "Correct the six source mismatches. Retest 200 fresh cases before adding teams."
+    },
+    {
+      "id": "policy", "name": "Policy lookup", "owner": "Knowledge services",
+      "setup": 80000, "annual": 24000, "hours": 2200, "risk": "Lower",
+      "scope": "Retrieve approved internal policies with citations. Staff verify the source.",
+      "blocked": "",
+      "observed": {"spend": 79000, "reviewed": 200, "correct": 198, "adoption": 82, "incidents": 0, "independent": true},
+      "next": "Add one operations team with weekly citation checks and a manual fallback."
+    },
+    {
+      "id": "disputes", "name": "Dispute recommendations", "owner": "Payments",
+      "setup": 90000, "annual": 42000, "hours": 5500, "risk": "Higher",
+      "scope": "Recommend outcomes on customer disputes for an investigator.",
+      "blocked": "No tested appeal process or independent review of customer impact. Redesign before funding.",
+      "observed": null, "next": "Document appeal handling and obtain an independent impact review."
+    }
+  ]
+}
