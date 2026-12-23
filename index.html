@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northline | AI investment review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#163639;font:16px/1.45 Arial,sans-serif}
+header{background:#103739;color:white}main,nav{max-width:1230px;margin:auto;padding:22px 30px}
+nav,.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{font-size:20px}small,label{font:bold 12px/1.5 Arial;letter-spacing:1.2px;text-transform:uppercase;color:#506763}nav small{color:#ade3c9}
+h1,h2,p{margin:0}h1{font:normal 38px Georgia;margin:3px 0 7px}h2{font-size:21px}p{color:#48605e}
+button,select{background:white;color:inherit;font:600 15px Arial;padding:11px 14px;border:1px solid #bfccc6;border-radius:7px;cursor:pointer}
+select{margin-left:8px}button:hover,select:hover{border-color:#11705e}#export{background:#126754;color:white}
+.tools{justify-content:flex-start;margin:19px 0;gap:25px}
+#summary{display:grid;grid-template-columns:repeat(3,1fr);background:#133e40;border-radius:11px;color:white;padding:22px}
+#summary div{padding-left:22px;border-left:1px solid #567a76}#summary div:first-child{border:0;padding:0}
+#summary strong{font:34px Georgia;display:block;margin:3px 0}#summary small{color:#a4e3cd}#summary p{color:#d5e6e0;font-size:14px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin:20px 0}
+section,aside{min-width:0}section h2{margin:2px 0 12px}
+.card,aside{background:white;border:1px solid #d8dfdb;border-radius:10px;padding:18px}
+.card{display:block;width:100%;text-align:left;margin:10px 0;font:16px/1.45 Arial}
+.card[aria-pressed=true]{border-color:#167961;box-shadow:inset 4px 0 #167961;background:#f6fffb}
+.card p{font-size:14px;margin:7px 0}em{font:600 13px Arial;padding:5px 9px;border-radius:5px;background:#f8e7d2;color:#894318}
+.good{background:#d9f2e5;color:#126248}.bar{height:6px;background:#e9eeeb;border-radius:6px;overflow:hidden}.bar div{background:#378679;height:100%}
+aside h2{margin:5px 0}aside p{font-size:15px;margin:5px 0 10px}.metric{padding:7px 0;border-bottom:1px solid #e6ebe9;font-size:14px}
+.note{background:#f5f4ef;border-radius:6px;margin-top:12px;padding:12px}.note p{margin-bottom:0}a{color:#126754;font-weight:bold}
+@media(max-width:900px){.grid,#summary{grid-template-columns:minmax(0,1fr)}main,nav{padding:15px}#summary div{padding:10px 0 0;border:0}.tools{gap:10px}h1{font-size:31px}.line{gap:6px}select{margin:0}}
+</style>
+<header><nav><b>Northline Payments</b><small>Executive committee &nbsp; / &nbsp; Fictional case</small></nav></header>
+<main>
+<div class="line"><h1>Which AI pilots should we fund?</h1><button id="export">Export decision ↓</button></div>
+<p>Choose up to two pilots. Review the simulated day 90 evidence before expanding access.</p>
+<div class="tools"><label>Setup budget <select id="budget"></select></label><label>Capacity realized <select id="rate"></select></label><button id="reset">Reset assumptions</button></div>
+<div id="summary"></div>
+<div class="grid"><section><h2>01 &nbsp; Funding recommendation</h2><div id="cards"></div>
+<p>Bars show projected net value against a $200k reference. Negative values have no fill.</p></section>
+<aside id="detail" aria-live="polite"></aside></div>
+<div class="line"><p>Capacity is valued at $60/hour. All amounts are illustrative.</p><a href="brief.md" download>Download committee memo</a></div>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n)
+function add(parent,tag,text,cls=''){
+  const item=document.createElement(tag)
+  item.textContent=text
+  item.className=cls
+  parent.append(item)
+  return item
+}
+function init([data,plans]){
+  const budget=el('budget'),rate=el('rate')
+  for(const n of data.budgets)budget.add(new Option(money(n),n))
+  for(const n of data.realization)rate.add(new Option(n+'%',n))
+  function render(){
+    const plan=plans.find(s=>s.budget===+budget.value&&s.rate===+rate.value)
+    const funded=p=>plan.ids.includes(p.id)
+    const choice=p=>p.blocked?'Defer':funded(p)?'Fund':plan.scores[p.id].net<=0?'Rework':'Outside budget'
+    const decision=p=>!funded(p)?'No rollout':plan.scores[p.id].issues.length?'Hold':'Limited expansion'
+    const summary=el('summary'),cards=el('cards')
+    summary.replaceChildren()
+    cards.replaceChildren()
+    const annual=data.pilots.filter(funded).reduce((sum,p)=>sum+p.annual,0)
+    for(const [title,value,note] of [
+      ['Setup allocation',money(plan.spend),money(plan.budget-plan.spend)+' unallocated'],
+      ['First-year net value',money(plan.net),money(annual)+' operating cost included'],
+      ['Eligible to expand',data.pilots.filter(p=>decision(p)==='Limited expansion').length+' of '+plan.ids.length,plan.ids.length?'Among funded pilots':'Keep manual processes']]){
+      const box=add(summary,'div','')
+      add(box,'small',title)
+      add(box,'strong',value)
+      add(box,'p',note)
+    }
+    function inspect(p,b){
+      for(const item of cards.children)item.setAttribute('aria-pressed',item===b)
+      const panel=el('detail'),m=p.observed,s=plan.scores[p.id]
+      panel.replaceChildren()
+      add(panel,'small','02  /  Day 90 review  ·  '+p.owner)
+      const head=add(panel,'div','','line')
+      add(head,'h2',p.name)
+      add(head,'em',decision(p),decision(p)==='Limited expansion'?'good':'')
+      add(panel,'p',p.scope)
+      if(m){
+        for(const [key,value] of [
+          ['Setup spend / limit',money(m.spend)+' / '+money(p.setup)],
+          ['Accuracy · minimum 98%',m.correct+' of '+m.reviewed+'  ('+(100*m.correct/m.reviewed)+'%)'],
+          ['Staff adoption · minimum 70%',m.adoption+'%'],
+          ['Material incidents · maximum 0',m.incidents],
+          ['Independent review',m.independent?'Complete':'Pending']]){
+          const row=add(panel,'div','','line metric')
+          add(row,'span',key)
+          add(row,'b',value)
+        }
+      }
+      const note=add(panel,'div','','note')
+      add(note,'b',p.blocked||s.issues.join(' · ')||(funded(p)?'All review criteria met':'Outside the selected allocation'))
+      add(note,'p',p.blocked?p.next:!funded(p)?'Do not expand under this scenario. Revisit funding and expected capacity.':p.next)
+      add(panel,'p',money(s.gross)+' capacity less '+money(p.setup)+' setup and '+money(p.annual)+' operations.')
+    }
+    for(const p of data.pilots){
+      const b=add(cards,'button','','card'),top=add(b,'div','','line'),net=plan.scores[p.id].net
+      add(top,'b',p.name)
+      add(top,'em',choice(p),funded(p)?'good':'')
+      add(b,'p',money(p.setup)+' setup   ·   '+money(net)+' net   ·   '+p.risk+' risk')
+      add(add(b,'div','','bar'),'div','').style.width=Math.max(0,Math.min(100,net/2000))+'%'
+      b.onclick=()=>{inspect(p,b);if(innerWidth<=900)el('detail').scrollIntoView()}
+      if(p.id===(plan.ids[0]||data.pilots[0].id))inspect(p,b)
+    }
+    el('export').onclick=()=>{
+      const record={plan,pilots:data.pilots.map(p=>({...p,funding:choice(p),expansion:decision(p)}))}
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}))
+      a.download='decision.json'
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+    }
+  }
+  function reset(){budget.value='200000';rate.value='100';render()}
+  budget.onchange=rate.onchange=render
+  el('reset').onclick=reset
+  reset()
+}
+Promise.all(['case','plans'].map(n=>fetch(n+'.json').then(r=>r.json()))).then(init)
+.catch(()=>el('summary').textContent='Scenario data unavailable. Serve the generated site over HTTP.')
+</script></html>
